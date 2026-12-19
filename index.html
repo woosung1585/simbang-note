@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3d2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="심방노트">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>심방노트</title>
+<style>
+  :root {
+    --bg: #f6f5f1;
+    --card: #ffffff;
+    --ink: #1c1c1a;
+    --muted: #7a7a72;
+    --line: #e4e2da;
+    --accent: #1f3d2b;
+    --accent-soft: #e6eee8;
+    --warn: #a4442a;
+    --radius: 14px;
+    --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: calc(14px + env(safe-area-inset-top)) 20px 10px; border-bottom: 1px solid var(--line); }
+  header.top h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+  header.top p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  section.view { display: none; }
+  section.view.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  h3 { margin: 0; font-size: 16px; }
+  label.f { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+  label.f:first-child { margin-top: 0; }
+  input[type=text], input[type=date], textarea, select {
+    width: 100%; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  textarea { min-height: 110px; resize: vertical; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > .grow { flex: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 14px; cursor: pointer; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip.sm { padding: 4px 10px; font-size: 13px; }
+  .people { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .person { display: flex; align-items: center; gap: 8px; background: var(--accent-soft); border-radius: 12px; padding: 6px 6px 6px 12px; }
+  .person .nm { font-weight: 700; color: var(--accent); min-width: 56px; }
+  .person select { flex: 1; padding: 6px 8px; font-size: 14px; background: #fff; }
+  .person button { border: 0; background: transparent; color: var(--accent); font-size: 18px; line-height: 1; cursor: pointer; padding: 4px 8px; }
+  .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .suggest button { border: 1px dashed var(--line); background: transparent; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; padding: 13px 16px; font: inherit; font-weight: 600; cursor: pointer; background: var(--accent); color: #fff; width: 100%; }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .btn.small { width: auto; padding: 8px 12px; font-size: 14px; border-radius: 10px; }
+  .btn.danger { background: transparent; color: var(--warn); border: 1px solid var(--warn); }
+  .btn:disabled { opacity: .4; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 15px; }
+  .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .weekbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .weekbar .label { font-weight: 700; text-align: center; flex: 1; font-size: 15px; }
+  .weekbar button { border: 1px solid var(--line); background: #fff; border-radius: 10px; width: 40px; height: 40px; font-size: 18px; cursor: pointer; }
+  .stats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .stat { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 13px; }
+  .stat b { color: var(--accent); }
+  .day h3 small { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .grp { margin-top: 10px; }
+  .grp-t { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .chip.off { text-decoration: line-through; color: var(--muted); background: #f3f2ee; }
+  .ev { display: inline-flex; align-items: center; gap: 2px; }
+  .ev button.x { border: 0; background: transparent; color: #fff; cursor: pointer; font-size: 15px; padding: 0 2px; }
+  .vrow { border-top: 1px solid var(--line); padding: 10px 0 2px; margin-top: 10px; }
+  .vrow .who { font-weight: 700; }
+  .vrow .meta { font-size: 13px; color: var(--muted); }
+  .vrow .sum { font-size: 14px; margin-top: 2px; }
+  .vrow .acts { display: flex; gap: 6px; margin-top: 6px; }
+  .addev { display: none; margin-top: 10px; gap: 6px; }
+  .addev.open { display: flex; flex-wrap: wrap; }
+  .addev select { width: auto; flex: 0 0 auto; padding: 8px; font-size: 14px; }
+  .addev input { flex: 1 1 140px; padding: 8px 10px; font-size: 14px; }
+  .seg { display: flex; background: #ecebe5; border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+  .seg button { flex: 1; border: 0; background: transparent; padding: 9px; border-radius: 9px; font: inherit; font-size: 14px; cursor: pointer; color: var(--muted); }
+  .seg button.on { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .tblwrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0; }
+  table.rep { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 13px; background: #fff; }
+  table.rep th, table.rep td { border: 1px solid #d9d7cf; padding: 6px 8px; vertical-align: middle; text-align: left; white-space: pre-line; }
+  table.rep th { background: #f3f2ee; text-align: center; font-weight: 700; }
+  table.rep td.dayc { text-align: center; font-weight: 600; width: 52px; }
+  table.rep td.cp { cursor: pointer; }
+  table.rep td.flash { background: var(--accent-soft); }
+  table.det { min-width: 480px; }
+  table.det td:nth-child(1) { width: 64px; }
+  table.det td:nth-child(2) { width: 76px; }
+  .out-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .kv { display: grid; grid-template-columns: 76px 1fr auto; gap: 6px 8px; align-items: start; margin-top: 10px; font-size: 14px; }
+  .kv .k { color: var(--muted); padding-top: 6px; }
+  .kv .v { background: #faf9f6; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; white-space: pre-wrap; min-height: 34px; }
+  .kv .c button { white-space: nowrap; }
+  .done { opacity: .5; }
+  code { background: #f0efe9; border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  .fixgrid { display: grid; grid-template-columns: 40px 1fr 1fr; gap: 6px; align-items: start; margin-top: 10px; font-size: 13px; }
+  .fixgrid textarea { min-height: 64px; font-size: 13px; padding: 8px; }
+  .fixgrid .hd { color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 24px 8px; }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  nav.tabs button { flex: 1; border: 0; background: transparent; padding: 10px 0 12px; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  nav.tabs button .ico { font-size: 20px; line-height: 1.2; }
+  nav.tabs button.on { color: var(--accent); font-weight: 700; }
+  .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; max-width: 90vw; text-align: center; }
+  .toast.show { opacity: 1; }
+  #html-copy-buf { position: fixed; left: -9999px; top: 0; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>심방노트 🌳</h1>
+  <p>한 주의 심방과 사역을 모아 주일 보고서로</p>
+</header>
+
+<main>
+  <!-- ✏️ 기록 -->
+  <section class="view active" id="view-write">
+    <form class="card" id="visit-form" autocomplete="off">
+      <input type="hidden" id="f-id">
+      <label class="f" for="f-date">심방일</label>
+      <input type="date" id="f-date" required>
+
+      <label class="f" for="f-person">대상자 (여러 명이면 한 명씩 추가)</label>
+      <div class="row">
+        <input type="text" class="grow" id="f-person" list="people-list" placeholder="이름" enterkeyhint="done">
+        <button type="button" class="btn small" id="add-person">추가</button>
+      </div>
+      <datalist id="people-list"></datalist>
+      <div class="people" id="f-people"></div>
+      <div class="suggest" id="recent-people"></div>
+      <p class="hint">역할(순장·새가족 등)은 한 번 정하면 다음부터 자동으로 채워집니다. 보고서 표에 "심방(순장)"처럼 들어갑니다.</p>
+
+      <label class="f">심방 구분</label>
+      <div class="chips" id="f-kind"></div>
+
+      <label class="f" for="f-place">장소 (선택)</label>
+      <input type="text" id="f-place" placeholder="예: 교회 카페, 가정">
+
+      <label class="f" for="f-title">제목 (선택, 교적에 "# 제목"으로 들어감)</label>
+      <input type="text" id="f-title" placeholder="예: 내년 섬김 고민">
+
+      <label class="f" for="f-content">심방 내용 (한 줄에 하나씩)</label>
+      <textarea id="f-content" placeholder="나눈 이야기를 한 줄에 하나씩 적으면 교적에 '- 항목'으로 정리됩니다. 키보드 마이크로 말해도 됩니다."></textarea>
+
+      <label class="f" for="f-summary">한 줄 요약 (보고서 심방세부내역)</label>
+      <input type="text" id="f-summary" placeholder="비워 두면 제목이나 내용 첫 줄을 씁니다">
+
+      <label class="f" for="f-prayer">기도제목 (선택)</label>
+      <input type="text" id="f-prayer" placeholder="함께 기도할 내용">
+
+      <label class="check"><input type="checkbox" id="f-follow"> 후속 돌봄 필요</label>
+      <input type="text" id="f-follow-note" placeholder="예: 다음 주 다시 연락" style="margin-top:8px; display:none">
+
+      <div style="height:18px"></div>
+      <button class="btn" type="submit" id="save-btn">저장</button>
+      <button class="btn ghost" type="button" id="cancel-edit" style="margin-top:8px; display:none">수정 취소</button>
+    </form>
+  </section>
+
+  <!-- 🗓️ 이번 주 -->
+  <section class="view" id="view-week">
+    <div class="weekbar">
+      <button type="button" data-week="-1" aria-label="이전 주">‹</button>
+      <div class="label" data-weeklabel></div>
+      <button type="button" data-week="1" aria-label="다음 주">›</button>
+    </div>
+    <div class="stats" id="week-stats"></div>
+    <p class="hint" style="margin:-4px 0 10px">고정 일정은 눌러서 이번 주에 빼거나 다시 넣을 수 있습니다. 그 밖의 일정은 + 일정으로 추가하세요.</p>
+    <div id="week-days"></div>
+  </section>
+
+  <!-- 📋 정리 -->
+  <section class="view" id="view-export">
+    <div class="weekbar">
+      <button type="button" data-week="-1" aria-label="이전 주">‹</button>
+      <div class="label" data-weeklabel></div>
+      <button type="button" data-week="1" aria-label="다음 주">›</button>
+    </div>
+    <div class="seg" id="export-seg">
+      <button type="button" class="on" data-mode="report">주간사역보고서</button>
+      <button type="button" data-mode="record">교적 입력</button>
+    </div>
+
+    <div id="export-report">
+      <div class="card">
+        <div class="out-head">
+          <h3>주간사역보고주간</h3>
+          <button class="btn small ghost" type="button" id="copy-period"></button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="out-head">
+          <h3>요일별 사역</h3>
+          <button class="btn small" type="button" id="copy-week-table">표 전체 복사</button>
+        </div>
+        <div class="tblwrap"><table class="rep" id="week-table"></table></div>
+        <p class="hint">칸을 누르면 그 칸 내용만 복사됩니다. 먼저 '표 전체 복사'로 붙여 보고, 칸이 맞지 않으면 칸별로 복사하세요.</p>
+      </div>
+      <div class="card">
+        <div class="out-head">
+          <h3>심방세부내역</h3>
+          <button class="btn small" type="button" id="copy-detail-table">세부내역 전체 복사</button>
+        </div>
+        <div class="tblwrap"><table class="rep det" id="detail-table"></table></div>
+        <p class="hint">한 사람당 한 줄입니다. 칸을 누르면 그 칸만 복사됩니다.</p>
+      </div>
+    </div>
+
+    <div id="export-record" style="display:none">
+      <p class="hint" style="margin:0 0 10px">WATCHING › 심방 등록에서 대상자를 검색한 뒤 각 칸을 복사해 붙여넣으세요. 저장까지 마치면 '입력 완료'를 눌러 표시해 두세요.</p>
+      <div class="stats" id="record-stats"></div>
+      <div id="record-list"></div>
+    </div>
+  </section>
+
+  <!-- ⚙️ 설정 -->
+  <section class="view" id="view-settings">
+    <div class="card">
+      <label class="f" for="s-roles">역할 목록 (쉼표로 구분)</label>
+      <input type="text" id="s-roles">
+      <label class="check"><input type="checkbox" id="s-visit-in-work"> 심방을 '회의 및 업무' 칸에도 "심방"으로 적기</label>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>요일별 고정 일정</summary>
+        <p class="hint">한 줄에 하나씩 적습니다. 매주 보고서 표에 자동으로 들어가고, 이번 주 탭에서 주마다 뺄 수 있습니다. 처음 값은 보내 주신 보고서를 보고 넣은 것이니 맞게 고쳐 주세요.</p>
+        <div class="fixgrid" id="fixgrid"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>교적 심방내용 형식</summary>
+        <label class="f" for="s-record-tpl">형식</label>
+        <textarea id="s-record-tpl" style="min-height:90px"></textarea>
+        <p class="hint">칸: <code>{제목}</code> <code>{내용}</code>(각 줄 앞에 "- ") <code>{기도제목}</code> <code>{후속}</code> <code>{장소}</code> <code>{이름}</code>. 칸이 모두 빈 줄은 빠집니다.</p>
+        <button class="btn ghost small" type="button" id="reset-tpl" style="margin-top:8px">기본값으로</button>
+      </details>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>사람 목록 (역할)</summary>
+        <div id="people-dir" style="margin-top:10px"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:6px">백업</h3>
+      <p class="hint" style="margin:0 0 10px">기록은 이 기기의 브라우저 안에만 저장되고, 어떤 서버로도 보내지 않습니다. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업 파일을 받아 두세요.</p>
+      <div class="row">
+        <button class="btn ghost small" type="button" id="export-json">백업 파일 받기</button>
+        <button class="btn ghost small" type="button" id="import-json-btn">백업 불러오기</button>
+      </div>
+      <input type="file" id="import-json" accept="application/json,.json" style="display:none">
+      <div style="height:10px"></div>
+      <button class="btn danger small" type="button" id="wipe">모든 기록 지우기</button>
+    </div>
+    <p class="hint" style="text-align:center" id="count-all"></p>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button type="button" class="on" data-view="write"><span class="ico">✏️</span>기록</button>
+  <button type="button" data-view="week"><span class="ico">🗓️</span>이번 주</button>
+  <button type="button" data-view="export"><span class="ico">📋</span>정리</button>
+  <button type="button" data-view="settings"><span class="ico">⚙️</span>설정</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+<div id="html-copy-buf" contenteditable="true" aria-hidden="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ============ 기본값 ============
+  var KEY = 'simbang-note/v2';
+  var OLD_KEY = 'simbang-note/v1';
+  var KINDS = ['일반심방', '기타심방', '전화'];          // 보고서 표의 세 칸
+  var WATCHING_KIND = { '일반심방': '일반', '기타심방': '기타', '전화': '전화' };
+  var DEFAULT_ROLES = ['새가족', '순원', '순장', '팀장', '마을장', '섬김이', '기타'];
+  var COLS = ['train', 'work'];
+  var COL_NAME = { train: '강의 및 훈련', work: '회의 및 업무' };
+  // 보내 주신 보고서에서 매주 반복되는 것으로 보이는 항목. 설정에서 고칠 수 있음.
+  var DEFAULT_FIXED = {
+    0: { train: ['부서집회메세지'], work: ['교역자 모임', '3부예배 안내', '4부예배 안내', '부서집회', '저녁예배 안내'] },
+    1: { train: [], work: [] },
+    2: { train: ['삶잇기 메세지'], work: ['교역자훈련', '삶잇기 기도회'] },
+    3: { train: [], work: ['젊은이 회의', '수요예배안내', '수요국장회의'] },
+    4: { train: [], work: [] },
+    5: { train: ['금요기도회 메세지'], work: ['금요기도회'] },
+    6: { train: ['섬김이 메세지', '순장GBS훈련'], work: ['섬김이회의', '순장GBS훈련'] }
+  };
+  var DEFAULT_RECORD_TPL = '# {제목}\n\n{내용}\n- 기도제목: {기도제목}';
+
+  function defaultSettings() {
+    return {
+      roles: DEFAULT_ROLES.slice(),
+      visitInWork: true,
+      fixed: JSON.parse(JSON.stringify(DEFAULT_FIXED)),
+      recordTpl: DEFAULT_RECORD_TPL
+    };
+  }
+  function normalize(d) {
+    d = d || {};
+    d.visits = Array.isArray(d.visits) ? d.visits : [];
+    d.events = Array.isArray(d.events) ? d.events : [];
+    d.people = d.people && typeof d.people === 'object' ? d.people : {};
+    d.skips = d.skips && typeof d.skips === 'object' ? d.skips : {};
+    d.settings = Object.assign(defaultSettings(), d.settings || {});
+    return d;
+  }
+  function migrateV1(o) {
+    var d = normalize({});
+    (o.visits || []).forEach(function (v) {
+      d.visits.push({
+        id: v.id, date: v.date, people: v.people || [], kind: v.type === '전화' ? '전화' : '일반심방',
+        place: v.place || '', title: '', content: v.content || '', summary: '', prayer: v.prayer || '',
+        follow: !!v.follow, followNote: v.followNote || '', enteredFor: v.enteredFor || [], createdAt: v.createdAt || Date.now()
+      });
+    });
+    return d;
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) return normalize(JSON.parse(raw));
+      var old = localStorage.getItem(OLD_KEY);
+      if (old) return migrateV1(JSON.parse(old));
+    } catch (e) { console.error(e); }
+    return normalize({});
+  }
+  var db = load();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); }
+    catch (e) { toast('저장에 실패했습니다. 저장 공간을 확인해 주세요.'); }
+  }
+
+  // ============ 날짜 (주일~토요일 고정) ============
+  var DAYS = ['주일', '월', '화', '수', '목', '금', '토'];
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseYmd(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function today() { return ymd(new Date()); }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function weekRange(offset) {
+    var t = parseYmd(today());
+    var s = addDays(t, -t.getDay() + offset * 7);
+    var e = addDays(s, 6);
+    var days = []; for (var i = 0; i < 7; i++) days.push(ymd(addDays(s, i)));
+    return { start: ymd(s), end: ymd(e), s: s, e: e, days: days };
+  }
+  function md(s) { var d = parseYmd(s); return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function periodText(r) { // 2026. 12. 6 - 2026. 12. 12
+    function f(d) { return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate(); }
+    return f(r.s) + ' - ' + f(r.e);
+  }
+  function labelText(r, off) {
+    return md(r.start) + '(일) ~ ' + md(r.end) + '(토)' + (off === 0 ? ' · 이번 주' : off === -1 ? ' · 지난주' : '');
+  }
+  // 주일에 열면 보고서를 쓸 '지난주'가 먼저 보이게
+  var weekOffset = new Date().getDay() === 0 ? -1 : 0;
+
+  // ============ 공통 ============
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'class') n.className = attrs[k]; else n.setAttribute(k, attrs[k]);
+    });
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function btn(text, cls, fn) { var b = el('button', { type: 'button', class: cls }, text); b.addEventListener('click', fn); return b; }
+  var toastTimer;
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function copyText(text, msg) {
+    var done = function () { toast(msg || '복사했습니다'); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () { legacyCopyText(text, done); });
+    } else legacyCopyText(text, done);
+  }
+  function legacyCopyText(text, done) {
+    var ta = el('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (ok) done(); else toast('복사하지 못했습니다. 길게 눌러 직접 복사해 주세요.');
+  }
+  // 표는 HTML(서식)과 탭 구분 텍스트를 함께 복사
+  function copyTable(tableEl, plain, msg) {
+    var clean = tableEl.cloneNode(true);
+    clean.querySelectorAll('[class]').forEach(function (n) { n.removeAttribute('class'); });
+    var html = '<table border="1" style="border-collapse:collapse">' + clean.innerHTML + '</table>';
+    var done = function () { toast(msg || '표를 복사했습니다'); };
+    if (navigator.clipboard && window.isSecureContext && window.ClipboardItem) {
+      var item = new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([plain], { type: 'text/plain' })
+      });
+      navigator.clipboard.write([item]).then(done, function () { legacyCopyHtml(html, plain, done); });
+    } else legacyCopyHtml(html, plain, done);
+  }
+  function legacyCopyHtml(html, plain, done) {
+    var buf = $('html-copy-buf'); buf.innerHTML = html;
+    var range = document.createRange(); range.selectNodeContents(buf);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    sel.removeAllRanges(); buf.innerHTML = '';
+    if (ok) done(); else legacyCopyText(plain, done);
+  }
+
+  function roleOf(name) { return (db.people[name] && db.people[name].role) || ''; }
+  function setRole(name, role) { db.people[name] = Object.assign({}, db.people[name], { role: role }); }
+
+  // ============ 탭 ============
+  var tabs = document.querySelectorAll('nav.tabs button');
+  var currentView = 'write';
+  function show(view) {
+    document.querySelectorAll('section.view').forEach(function (s) { s.classList.toggle('active', s.id === 'view-' + view); });
+    tabs.forEach(function (b) { b.classList.toggle('on', b.dataset.view === view); });
+    renderCurrent(view);
+    window.scrollTo(0, 0);
+  }
+  function renderCurrent(view) {
+    currentView = view || currentView;
+    if (currentView === 'write') renderForm();
+    if (currentView === 'week') renderWeek();
+    if (currentView === 'export') renderExport();
+    if (currentView === 'settings') renderSettings();
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.view); }); });
+  document.querySelectorAll('[data-week]').forEach(function (b) {
+    b.addEventListener('click', function () { weekOffset += +b.dataset.week; renderCurrent(); });
+  });
+  function renderWeekLabels() {
+    var r = weekRange(weekOffset);
+    document.querySelectorAll('[data-weeklabel]').forEach(function (n) { n.textContent = labelText(r, weekOffset); });
+  }
+
+  // ============ ✏️ 기록 ============
+  var form = { people: [], roles: {}, kind: '일반심방' };
+
+  function allPeople() {
+    var count = {};
+    Object.keys(db.people).forEach(function (p) { count[p] = 0; });
+    db.visits.forEach(function (v) { v.people.forEach(function (p) { count[p] = (count[p] || 0) + 1; }); });
+    return Object.keys(count).sort(function (a, b) { return count[b] - count[a] || a.localeCompare(b, 'ko'); });
+  }
+  function recentPeople() {
+    var seen = [];
+    db.visits.slice().sort(function (a, b) { return b.createdAt - a.createdAt; })
+      .forEach(function (v) { v.people.forEach(function (p) { if (seen.indexOf(p) < 0) seen.push(p); }); });
+    return seen.slice(0, 8);
+  }
+  function renderForm() {
+    var dl = $('people-list'); dl.innerHTML = '';
+    allPeople().forEach(function (p) { dl.appendChild(el('option', { value: p })); });
+
+    var pw = $('f-people'); pw.innerHTML = '';
+    form.people.forEach(function (p) {
+      var row = el('div', { class: 'person' });
+      row.appendChild(el('span', { class: 'nm' }, p));
+      var sel = el('select', { 'aria-label': p + ' 역할' });
+      sel.appendChild(el('option', { value: '' }, '역할 선택'));
+      db.settings.roles.forEach(function (r) {
+        var o = el('option', { value: r }, r); if (form.roles[p] === r) o.selected = true; sel.appendChild(o);
+      });
+      sel.addEventListener('change', function () { form.roles[p] = sel.value; });
+      row.appendChild(sel);
+      row.appendChild(btn('×', '', function () {
+        form.people = form.people.filter(function (q) { return q !== p; }); delete form.roles[p]; renderForm();
+      }));
+      pw.appendChild(row);
+    });
+
+    var rp = $('recent-people'); rp.innerHTML = '';
+    recentPeople().filter(function (p) { return form.people.indexOf(p) < 0; }).forEach(function (p) {
+      rp.appendChild(btn('+ ' + p, '', function () { addPerson(p); }));
+    });
+
+    var kw = $('f-kind'); kw.innerHTML = '';
+    KINDS.forEach(function (k) {
+      kw.appendChild(btn(k, 'chip' + (form.kind === k ? ' on' : ''), function () { form.kind = k; renderForm(); }));
+    });
+  }
+  function addPerson(raw) {
+    (raw || '').split(/[,，、]/).map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (n) {
+      if (form.people.indexOf(n) < 0) { form.people.push(n); form.roles[n] = roleOf(n); }
+    });
+    $('f-person').value = '';
+    renderForm();
+  }
+  $('add-person').addEventListener('click', function () { addPerson($('f-person').value); $('f-person').focus(); });
+  $('f-person').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addPerson(this.value); }
+  });
+  $('f-person').addEventListener('change', function () {
+    if (allPeople().indexOf(this.value.trim()) >= 0) addPerson(this.value);
+  });
+  $('f-follow').addEventListener('change', function () { $('f-follow-note').style.display = this.checked ? 'block' : 'none'; });
+
+  function resetForm() {
+    $('f-id').value = '';
+    $('f-date').value = today();
+    ['f-place', 'f-title', 'f-content', 'f-summary', 'f-prayer', 'f-follow-note'].forEach(function (id) { $(id).value = ''; });
+    $('f-follow').checked = false; $('f-follow-note').style.display = 'none';
+    form = { people: [], roles: {}, kind: '일반심방' };
+    $('save-btn').textContent = '저장';
+    $('cancel-edit').style.display = 'none';
+    renderForm();
+  }
+  function editVisit(id) {
+    var v = db.visits.find(function (x) { return x.id === id; });
+    if (!v) return;
+    show('write');
+    $('f-id').value = v.id; $('f-date').value = v.date;
+    $('f-place').value = v.place || ''; $('f-title').value = v.title || ''; $('f-content').value = v.content || '';
+    $('f-summary').value = v.summary || ''; $('f-prayer').value = v.prayer || '';
+    $('f-follow').checked = !!v.follow; $('f-follow-note').value = v.followNote || '';
+    $('f-follow-note').style.display = v.follow ? 'block' : 'none';
+    form = { people: v.people.slice(), roles: {}, kind: v.kind || '일반심방' };
+    v.people.forEach(function (p) { form.roles[p] = roleOf(p); });
+    $('save-btn').textContent = '수정 저장';
+    $('cancel-edit').style.display = 'flex';
+    renderForm();
+  }
+  $('cancel-edit').addEventListener('click', function () { resetForm(); show('week'); });
+
+  $('visit-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if ($('f-person').value.trim()) addPerson($('f-person').value);
+    if (!form.people.length) { toast('대상자 이름을 추가해 주세요'); $('f-person').focus(); return; }
+    if (!$('f-content').value.trim() && !$('f-title').value.trim() && !$('f-summary').value.trim()) {
+      toast('내용을 한 줄이라도 적어 주세요'); $('f-content').focus(); return;
+    }
+    form.people.forEach(function (p) { if (form.roles[p] !== undefined) setRole(p, form.roles[p]); });
+    var data = {
+      date: $('f-date').value || today(),
+      people: form.people.slice(),
+      kind: form.kind,
+      place: $('f-place').value.trim(),
+      title: $('f-title').value.trim(),
+      content: $('f-content').value.trim(),
+      summary: $('f-summary').value.trim(),
+      prayer: $('f-prayer').value.trim(),
+      follow: $('f-follow').checked,
+      followNote: $('f-follow').checked ? $('f-follow-note').value.trim() : ''
+    };
+    var id = $('f-id').value;
+    if (id) {
+      var v = db.visits.find(function (x) { return x.id === id; });
+      Object.assign(v, data, { updatedAt: Date.now() });
+      v.enteredFor = (v.enteredFor || []).filter(function (p) { return v.people.indexOf(p) >= 0; });
+      save(); toast('수정했습니다'); resetForm(); show('week');
+    } else {
+      data.id = uid(); data.createdAt = Date.now(); data.enteredFor = [];
+      db.visits.push(data);
+      save(); toast('저장했습니다'); resetForm(); window.scrollTo(0, 0);
+    }
+  });
+
+  // ============ 주간 데이터 계산 ============
+  function visitsOn(date) {
+    return db.visits.filter(function (v) { return v.date === date; }).sort(function (a, b) { return a.createdAt - b.createdAt; });
+  }
+  function eventsOn(date) {
+    return db.events.filter(function (e) { return e.date === date; }).sort(function (a, b) { return a.createdAt - b.createdAt; });
+  }
+  function skipKey(col, text) { return col + ':' + text; }
+  function isSkipped(date, col, text) { return (db.skips[date] || []).indexOf(skipKey(col, text)) >= 0; }
+  function fixedOn(date, col) {
+    var dow = parseYmd(date).getDay();
+    return ((db.settings.fixed[dow] || {})[col] || []);
+  }
+  function visitLabel(v, name) {
+    var r = roleOf(name);
+    var head = v.kind === '전화' ? '전화' : '심방';
+    return r ? head + '(' + r + ')' : head;
+  }
+  function summaryOf(v) {
+    if (v.summary) return v.summary;
+    if (v.title) return v.title;
+    var first = (v.content || '').split('\n').map(function (s) { return s.replace(/^\s*[-•·*]\s*/, '').trim(); }).filter(Boolean)[0];
+    return first || '';
+  }
+  function dayCells(date) {
+    var c = { '일반심방': [], '기타심방': [], '전화': [], train: [], work: [] };
+    var visitWork = [];
+    visitsOn(date).forEach(function (v) {
+      v.people.forEach(function (p) {
+        (c[v.kind] || c['일반심방']).push(visitLabel(v, p));
+        if (db.settings.visitInWork && v.kind !== '전화') visitWork.push('심방');
+      });
+    });
+    COLS.forEach(function (col) {
+      fixedOn(date, col).forEach(function (t) { if (!isSkipped(date, col, t)) c[col].push(t); });
+      eventsOn(date).filter(function (e) { return e.col === col; }).forEach(function (e) { c[col].push(e.text); });
+    });
+    c.work = c.work.concat(visitWork);
+    return c;
+  }
+  function detailRows(r) {
+    var rows = [];
+    r.days.forEach(function (d) {
+      visitsOn(d).forEach(function (v) {
+        v.people.forEach(function (p) { rows.push({ date: md(d), name: p, text: summaryOf(v) }); });
+      });
+    });
+    return rows;
+  }
+  function weekVisits(r) { return db.visits.filter(function (v) { return v.date >= r.start && v.date <= r.end; }); }
+
+  // ============ 🗓️ 이번 주 ============
+  function renderWeek() {
+    renderWeekLabels();
+    var r = weekRange(weekOffset);
+    var vs = weekVisits(r), persons = 0, byKind = {};
+    vs.forEach(function (v) { persons += v.people.length; byKind[v.kind] = (byKind[v.kind] || 0) + v.people.length; });
+    var st = $('week-stats'); st.innerHTML = '';
+    var s1 = el('span', { class: 'stat' }, '심방 '); s1.appendChild(el('b', null, persons + '명')); st.appendChild(s1);
+    KINDS.forEach(function (k) {
+      if (!byKind[k]) return;
+      var s = el('span', { class: 'stat' }, k + ' '); s.appendChild(el('b', null, byKind[k])); st.appendChild(s);
+    });
+
+    var wrap = $('week-days'); wrap.innerHTML = '';
+    r.days.forEach(function (date, i) {
+      var card = el('div', { class: 'card day' });
+      var h = el('h3', null, DAYS[i] + ' ');
+      h.appendChild(el('small', null, md(date)));
+      card.appendChild(h);
+
+      COLS.forEach(function (col) {
+        var fixed = fixedOn(date, col), evs = eventsOn(date).filter(function (e) { return e.col === col; });
+        if (!fixed.length && !evs.length) return;
+        var g = el('div', { class: 'grp' });
+        g.appendChild(el('div', { class: 'grp-t' }, COL_NAME[col]));
+        var chips = el('div', { class: 'chips' });
+        fixed.forEach(function (t) {
+          var off = isSkipped(date, col, t);
+          chips.appendChild(btn(t, 'chip sm' + (off ? ' off' : ''), function () {
+            var list = db.skips[date] = db.skips[date] || [];
+            var k = skipKey(col, t), at = list.indexOf(k);
+            if (at >= 0) list.splice(at, 1); else list.push(k);
+            if (!list.length) delete db.skips[date];
+            save(); renderWeek();
+          }));
+        });
+        evs.forEach(function (e) {
+          var s = el('span', { class: 'chip sm on ev' }, e.text);
+          var x = btn('×', 'x', function () {
+            db.events = db.events.filter(function (q) { return q.id !== e.id; }); save(); renderWeek();
+          });
+          x.setAttribute('aria-label', e.text + ' 삭제');
+          s.appendChild(x); chips.appendChild(s);
+        });
+        g.appendChild(chips); card.appendChild(g);
+      });
+
+      visitsOn(date).forEach(function (v) {
+        var row = el('div', { class: 'vrow' });
+        row.appendChild(el('div', { class: 'who' }, v.people.map(function (p) { return p + (roleOf(p) ? '(' + roleOf(p) + ')' : ''); }).join(', ')));
+        var done = (v.enteredFor || []).length;
+        row.appendChild(el('div', { class: 'meta' }, v.kind + (v.place ? ' · ' + v.place : '') + ' · 교적 ' + (done >= v.people.length ? '✓' : done + '/' + v.people.length)));
+        row.appendChild(el('div', { class: 'sum' }, summaryOf(v)));
+        if (v.follow) row.appendChild(el('div', { class: 'meta', style: 'color:var(--warn)' }, '↻ 후속: ' + (v.followNote || '필요')));
+        var acts = el('div', { class: 'acts' });
+        acts.appendChild(btn('수정', 'btn ghost small', function () { editVisit(v.id); }));
+        acts.appendChild(btn('삭제', 'btn danger small', function () {
+          if (!confirm(v.people.join(', ') + ' 심방 기록을 삭제할까요?')) return;
+          db.visits = db.visits.filter(function (x) { return x.id !== v.id; }); save(); renderWeek(); toast('삭제했습니다');
+        }));
+        row.appendChild(acts);
+        card.appendChild(row);
+      });
+
+      var add = el('div', { class: 'addev' });
+      var sel = el('select', { 'aria-label': '칸' });
+      COLS.forEach(function (col) { sel.appendChild(el('option', { value: col }, COL_NAME[col])); });
+      sel.value = 'work';
+      var inp = el('input', { type: 'text', placeholder: '예: 장례, 총회', enterkeyhint: 'done' });
+      var addIt = function () {
+        var t = inp.value.trim(); if (!t) return;
+        db.events.push({ id: uid(), date: date, col: sel.value, text: t, createdAt: Date.now() });
+        save(); renderWeek(); toast('일정을 추가했습니다');
+      };
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addIt(); } });
+      add.appendChild(sel); add.appendChild(inp); add.appendChild(btn('추가', 'btn small', addIt));
+      var bar = el('div', { class: 'row', style: 'margin-top:10px; gap:6px' });
+      bar.appendChild(btn('+ 일정', 'btn ghost small', function () { add.classList.toggle('open'); if (add.classList.contains('open')) inp.focus(); }));
+      bar.appendChild(btn('+ 심방', 'btn ghost small', function () { resetForm(); show('write'); $('f-date').value = date; }));
+      card.appendChild(bar);
+      card.appendChild(add);
+      wrap.appendChild(card);
+    });
+  }
+
+  // ============ 📋 정리 ============
+  var exportMode = 'report';
+  document.querySelectorAll('#export-seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      exportMode = b.dataset.mode;
+      document.querySelectorAll('#export-seg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      renderExport();
+    });
+  });
+  function cpCell(td, text) {
+    td.classList.add('cp');
+    td.addEventListener('click', function () {
+      if (!text) { toast('빈 칸입니다'); return; }
+      copyText(text, '칸을 복사했습니다');
+      td.classList.add('flash'); setTimeout(function () { td.classList.remove('flash'); }, 400);
+    });
+  }
+  function tsvCell(x) { return /[\t\n"]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
+  var lastWeekPlain = '', lastDetailPlain = '';
+  function renderExport() {
+    renderWeekLabels();
+    var r = weekRange(weekOffset);
+    $('export-report').style.display = exportMode === 'report' ? 'block' : 'none';
+    $('export-record').style.display = exportMode === 'record' ? 'block' : 'none';
+    $('copy-period').textContent = periodText(r) + '  복사';
+
+    // 요일별 표
+    var t = $('week-table'); t.innerHTML = '';
+    var thead = el('thead');
+    var h1 = el('tr');
+    h1.appendChild(el('th', { rowspan: '2' }, '요일'));
+    h1.appendChild(el('th', { colspan: '2' }, '심방'));
+    h1.appendChild(el('th', { rowspan: '2' }, '전화'));
+    h1.appendChild(el('th', { rowspan: '2' }, '강의 및 훈련'));
+    h1.appendChild(el('th', { rowspan: '2' }, '회의 및 업무'));
+    var h2 = el('tr'); h2.appendChild(el('th', null, '일반심방')); h2.appendChild(el('th', null, '기타심방'));
+    thead.appendChild(h1); thead.appendChild(h2); t.appendChild(thead);
+    var tb = el('tbody');
+    var plain = [];
+    r.days.forEach(function (date, i) {
+      var c = dayCells(date);
+      var tr = el('tr');
+      tr.appendChild(el('td', { class: 'dayc' }, DAYS[i]));
+      var vals = [c['일반심방'], c['기타심방'], c['전화'], c.train, c.work].map(function (a) { return a.join('\n'); });
+      vals.forEach(function (txt) { var td = el('td', null, txt); cpCell(td, txt); tr.appendChild(td); });
+      tb.appendChild(tr);
+      plain.push([DAYS[i]].concat(vals).map(tsvCell).join('\t'));
+    });
+    t.appendChild(tb);
+    lastWeekPlain = plain.join('\n');
+
+    // 세부내역
+    var rows = detailRows(r);
+    var d = $('detail-table'); d.innerHTML = '';
+    var dh = el('thead'), dr = el('tr');
+    ['날짜', '이름', '세부내역'].forEach(function (x) { dr.appendChild(el('th', null, x)); });
+    dh.appendChild(dr); d.appendChild(dh);
+    var dbd = el('tbody');
+    var dplain = [];
+    if (!rows.length) {
+      var etr = el('tr'); etr.appendChild(el('td', { colspan: '3', style: 'text-align:center;color:#7a7a72' }, '이 주에는 심방 기록이 없습니다.')); dbd.appendChild(etr);
+    }
+    rows.forEach(function (row) {
+      var tr = el('tr');
+      [row.date, row.name, row.text].forEach(function (x) { var td = el('td', null, x); cpCell(td, x); tr.appendChild(td); });
+      dbd.appendChild(tr);
+      dplain.push([row.date, row.name, row.text].map(tsvCell).join('\t'));
+    });
+    d.appendChild(dbd);
+    lastDetailPlain = dplain.join('\n');
+    $('copy-detail-table').disabled = !rows.length;
+
+    renderRecords(r);
+  }
+  $('copy-period').addEventListener('click', function () { copyText(periodText(weekRange(weekOffset))); });
+  // 양식에 머리글이 이미 있으므로 본문 줄만 복사
+  $('copy-week-table').addEventListener('click', function () {
+    var tmp = el('table'); tmp.appendChild($('week-table').querySelector('tbody').cloneNode(true));
+    copyTable(tmp, lastWeekPlain);
+  });
+  $('copy-detail-table').addEventListener('click', function () {
+    var tmp = el('table'); tmp.appendChild($('detail-table').querySelector('tbody').cloneNode(true));
+    copyTable(tmp, lastDetailPlain, '세부내역을 복사했습니다');
+  });
+
+  // 교적용 심방내용
+  function fill(tpl, vars) {
+    var out = [];
+    tpl.split('\n').forEach(function (line) {
+      var total = 0, filled = 0;
+      var res = line.replace(/\{([^{}]+)\}/g, function (m, k) {
+        if (!(k in vars)) return m;
+        total++;
+        var val = vars[k] == null ? '' : String(vars[k]);
+        if (val.trim()) filled++;
+        return val;
+      });
+      if (total > 0 && filled === 0) return;
+      out.push(res);
+    });
+    return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function bullets(text) {
+    return (text || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean)
+      .map(function (s) { return '- ' + s.replace(/^[-•·*]\s*/, ''); }).join('\n');
+  }
+  function recordContent(v, name) {
+    return fill(db.settings.recordTpl, {
+      '제목': v.title || '', '내용': bullets(v.content), '기도제목': v.prayer || '',
+      '후속': v.follow ? (v.followNote || '필요') : '', '장소': v.place || '', '이름': name
+    });
+  }
+  function renderRecords(r) {
+    var items = [];
+    r.days.forEach(function (d) {
+      visitsOn(d).forEach(function (v) { v.people.forEach(function (p) { items.push({ v: v, name: p }); }); });
+    });
+    var isDone = function (it) { return (it.v.enteredFor || []).indexOf(it.name) >= 0; };
+    var doneCount = items.filter(isDone).length;
+    var st = $('record-stats'); st.innerHTML = '';
+    var s = el('span', { class: 'stat' }, '입력 완료 '); s.appendChild(el('b', null, doneCount + ' / ' + items.length)); st.appendChild(s);
+
+    items.sort(function (a, b) {
+      return (isDone(a) - isDone(b)) || (a.v.date < b.v.date ? -1 : a.v.date > b.v.date ? 1 : 0);
+    });
+    var list = $('record-list'); list.innerHTML = '';
+    if (!items.length) { list.appendChild(el('div', { class: 'empty' }, '이 주에는 심방 기록이 없습니다.')); return; }
+    items.forEach(function (it) {
+      var v = it.v, name = it.name, done = isDone(it);
+      var card = el('div', { class: 'card' + (done ? ' done' : '') });
+      var head = el('div', { class: 'out-head' });
+      var h = el('h3', null, name + ' ');
+      h.appendChild(el('small', { style: 'font-weight:400;color:var(--muted);font-size:13px' }, (roleOf(name) ? roleOf(name) + ' · ' : '') + md(v.date) + (done ? ' · 입력 완료' : '')));
+      head.appendChild(h);
+      head.appendChild(btn(done ? '입력 취소' : '입력 완료', done ? 'btn ghost small' : 'btn small', function () {
+        v.enteredFor = v.enteredFor || [];
+        if (done) v.enteredFor = v.enteredFor.filter(function (p) { return p !== name; });
+        else v.enteredFor.push(name);
+        save(); renderExport();
+      }));
+      card.appendChild(head);
+      var kv = el('div', { class: 'kv' });
+      [['대상자', name], ['심방일', v.date], ['심방 구분', WATCHING_KIND[v.kind] || '일반'], ['장소', v.place || ''], ['심방내용', recordContent(v, name)]]
+        .forEach(function (p) {
+          kv.appendChild(el('div', { class: 'k' }, p[0]));
+          kv.appendChild(el('div', { class: 'v' }, p[1]));
+          var c = el('div', { class: 'c' });
+          if (p[1] && p[0] !== '심방 구분') c.appendChild(btn('복사', 'btn ghost small', function () { copyText(p[1], p[0] + ' 복사했습니다'); }));
+          kv.appendChild(c);
+        });
+      card.appendChild(kv);
+      list.appendChild(card);
+    });
+  }
+
+  // ============ ⚙️ 설정 ============
+  function renderSettings() {
+    $('s-roles').value = db.settings.roles.join(', ');
+    $('s-visit-in-work').checked = !!db.settings.visitInWork;
+    $('s-record-tpl').value = db.settings.recordTpl;
+    var g = $('fixgrid'); g.innerHTML = '';
+    g.appendChild(el('div', { class: 'hd' }, ''));
+    g.appendChild(el('div', { class: 'hd' }, COL_NAME.train));
+    g.appendChild(el('div', { class: 'hd' }, COL_NAME.work));
+    for (var i = 0; i < 7; i++) (function (dow) {
+      g.appendChild(el('div', { style: 'padding-top:8px;font-weight:600' }, DAYS[dow]));
+      COLS.forEach(function (col) {
+        var ta = el('textarea', { 'aria-label': DAYS[dow] + ' ' + COL_NAME[col] });
+        ta.value = ((db.settings.fixed[dow] || {})[col] || []).join('\n');
+        ta.addEventListener('change', function () {
+          db.settings.fixed[dow] = db.settings.fixed[dow] || { train: [], work: [] };
+          db.settings.fixed[dow][col] = ta.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+          save(); toast('고정 일정을 저장했습니다');
+        });
+        g.appendChild(ta);
+      });
+    })(i);
+
+    var pd = $('people-dir'); pd.innerHTML = '';
+    var names = allPeople().sort(function (a, b) { return a.localeCompare(b, 'ko'); });
+    if (!names.length) pd.appendChild(el('p', { class: 'hint' }, '아직 사람이 없습니다.'));
+    names.forEach(function (n) {
+      var row = el('div', { class: 'row', style: 'margin-bottom:6px' });
+      row.appendChild(el('span', { class: 'grow' }, n));
+      var sel = el('select', { style: 'width:auto' });
+      sel.appendChild(el('option', { value: '' }, '역할 없음'));
+      db.settings.roles.forEach(function (r) { var o = el('option', { value: r }, r); if (roleOf(n) === r) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener('change', function () { setRole(n, sel.value); save(); toast(n + ' 역할을 바꿨습니다'); });
+      row.appendChild(sel);
+      pd.appendChild(row);
+    });
+    $('count-all').textContent = '심방 기록 ' + db.visits.length + '건 · 추가 일정 ' + db.events.length + '건 · 심방노트 v2';
+  }
+  $('s-roles').addEventListener('change', function () {
+    var t = this.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    db.settings.roles = t.length ? t : DEFAULT_ROLES.slice(); save(); toast('저장했습니다');
+  });
+  $('s-visit-in-work').addEventListener('change', function () { db.settings.visitInWork = this.checked; save(); toast('저장했습니다'); });
+  $('s-record-tpl').addEventListener('change', function () { db.settings.recordTpl = this.value; save(); toast('형식을 저장했습니다'); });
+  $('reset-tpl').addEventListener('click', function () {
+    db.settings.recordTpl = DEFAULT_RECORD_TPL; save(); renderSettings(); toast('기본값으로 돌렸습니다');
+  });
+
+  $('export-json').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+    var a = el('a', { href: URL.createObjectURL(blob), download: 'simbang-note-backup-' + today() + '.json' });
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  $('import-json-btn').addEventListener('click', function () { $('import-json').click(); });
+  $('import-json').addEventListener('change', function () {
+    var f = this.files[0]; if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var d = JSON.parse(reader.result);
+        if (!d || !Array.isArray(d.visits)) throw new Error('형식 오류');
+        d = d.events ? normalize(d) : migrateV1(d);
+        if (confirm('기존 기록에 합칠까요?\n[확인] 합치기 · [취소] 백업으로 바꾸기')) {
+          var vids = {}, eids = {};
+          db.visits.forEach(function (v) { vids[v.id] = 1; });
+          db.events.forEach(function (e) { eids[e.id] = 1; });
+          d.visits.forEach(function (v) { if (!vids[v.id]) db.visits.push(v); });
+          d.events.forEach(function (e) { if (!eids[e.id]) db.events.push(e); });
+          Object.keys(d.people).forEach(function (p) { if (!db.people[p]) db.people[p] = d.people[p]; });
+        } else {
+          db = d;
+        }
+        save(); renderSettings(); toast('불러왔습니다');
+      } catch (e) { toast('백업 파일을 읽지 못했습니다'); }
+    };
+    reader.readAsText(f);
+    this.value = '';
+  });
+  $('wipe').addEventListener('click', function () {
+    if (!confirm('모든 심방 기록과 추가 일정을 지웁니다. 되돌릴 수 없습니다. 계속할까요?')) return;
+    if (!confirm('정말 지울까요? 백업 파일을 먼저 받아 두셨는지 확인해 주세요.')) return;
+    db.visits = []; db.events = []; db.skips = {}; save(); renderSettings(); toast('모두 지웠습니다');
+  });
+
+  // ============ 시작 ============
+  resetForm();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+  window.__simbang = { db: function () { return db; } };
+})();
+</script>
+</body>
+</html>

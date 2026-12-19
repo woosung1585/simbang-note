@@ -1,0 +1,14 @@
+{
+  "name": "심방노트",
+  "short_name": "심방노트",
+  "description": "한 주의 심방을 모아 주간사역보고서와 교적 기록으로 정리",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#1f3d2b",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
