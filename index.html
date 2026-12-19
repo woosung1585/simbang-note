@@ -200,6 +200,15 @@
     </div>
 
     <div id="export-report">
+      <div class="card" style="border-color:var(--accent)">
+        <div class="out-head">
+          <h3>PC 자동 채우기</h3>
+          <div class="row" style="gap:6px">
+            <button class="btn small" type="button" id="copy-fill">자동 채우기용 복사</button>
+          </div>
+        </div>
+        <p class="hint">① '자동 채우기용 복사'를 누르고 ② whoisworks 주간사역보고서 작성 화면에서 즐겨찾기 막대의 '🌳 심방노트 채우기'를 누르면 보고주간·요일별 표·심방세부내역이 한 번에 채워집니다. 이미 적힌 칸은 그대로 둡니다. 버튼 설치는 설정 탭에 있습니다.</p>
+      </div>
       <div class="card">
         <div class="out-head">
           <h3>주간사역보고주간</h3>
@@ -230,11 +239,10 @@
           <div class="stats" id="record-stats" style="margin:0"></div>
           <div class="row" style="gap:6px">
             <button class="btn small ghost" type="button" id="toggle-done">완료 숨기기</button>
-            <button class="btn small ghost" type="button" id="share-records">공유</button>
             <button class="btn small" type="button" id="copy-records">전체 복사</button>
           </div>
         </div>
-        <p class="hint">이번 주 심방을 한 페이지에 모았습니다. 이름·날짜·심방내용을 누르면 그 부분만 복사됩니다. WATCHING에서 저장한 뒤 왼쪽 동그라미를 눌러 완료로 표시하세요. PC에서 보려면 '공유'로 카톡 나에게 보내기를 하면 됩니다.</p>
+        <p class="hint">이번 주 심방을 한 페이지에 모았습니다. 이름·날짜·심방내용을 누르면 그 부분만 복사됩니다. WATCHING에서 저장한 뒤 왼쪽 동그라미를 눌러 완료로 표시하세요.</p>
         <div id="record-list"></div>
       </div>
     </div>
@@ -271,6 +279,17 @@
         <summary>사람 목록 (역할)</summary>
         <div id="people-dir" style="margin-top:10px"></div>
       </details>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:6px">whoisworks 자동 채우기 버튼 설치 (PC에서 한 번)</h3>
+      <ol class="hint" style="margin:0 0 10px; padding-left:18px">
+        <li>PC Chrome에서 이 앱 주소를 열고 설정 탭으로 옵니다.</li>
+        <li>즐겨찾기 막대가 안 보이면 Ctrl+Shift+B로 켭니다.</li>
+        <li>아래 초록 버튼을 즐겨찾기 막대로 <b>끌어다 놓습니다</b>.</li>
+      </ol>
+      <a id="bookmarklet" class="btn small" href="#" draggable="true" style="text-decoration:none">🌳 심방노트 채우기</a>
+      <p class="hint" id="bookmarklet-hint">버튼을 준비하는 중입니다…</p>
     </div>
 
     <div class="card">
@@ -811,6 +830,18 @@
     renderRecords(r);
   }
   $('copy-period').addEventListener('click', function () { copyText(periodText(weekRange(weekOffset))); });
+  // whoisworks 자동 채우기용 한 줄 코드 (fill.js가 읽음)
+  function fillPayload() {
+    var r = weekRange(weekOffset), week = {};
+    r.days.forEach(function (date, i) {
+      var c = dayCells(date);
+      week[DAYS[i]] = [c['일반심방'], c['기타심방'], c['전화'], c.train, c.work].map(function (a) { return a.join('\n'); });
+    });
+    var detail = detailRows(r).map(function (row) { return [row.date, row.name, row.text]; });
+    return 'SIMBANG:' + JSON.stringify({ v: 1, period: periodText(r), week: week, detail: detail });
+  }
+  $('copy-fill').addEventListener('click', function () { copyText(fillPayload(), '자동 채우기용 코드를 복사했습니다'); });
+
   // 양식에 머리글이 이미 있으므로 본문 줄만 복사
   $('copy-week-table').addEventListener('click', function () {
     var tmp = el('table'); tmp.appendChild($('week-table').querySelector('tbody').cloneNode(true));
@@ -873,7 +904,7 @@
     var st = $('record-stats'); st.innerHTML = '';
     var s = el('span', { class: 'stat' }, '입력 완료 '); s.appendChild(el('b', null, doneCount + ' / ' + items.length)); st.appendChild(s);
     $('toggle-done').textContent = hideDone ? '완료 보이기' : '완료 숨기기';
-    $('copy-records').disabled = $('share-records').disabled = !items.length;
+    $('copy-records').disabled = !items.length;
     lastRecordsText = items.map(recordBlockText).join('\n\n────────\n\n');
 
     var list = $('record-list'); list.innerHTML = '';
@@ -919,12 +950,7 @@
   }
   $('toggle-done').addEventListener('click', function () { hideDone = !hideDone; renderExport(); });
   $('copy-records').addEventListener('click', function () { copyText(lastRecordsText, '이번 주 교적 내용을 모두 복사했습니다'); });
-  $('share-records').addEventListener('click', function () {
-    var r = weekRange(weekOffset);
-    if (navigator.share) {
-      navigator.share({ title: '심방 기록 ' + labelText(r, weekOffset), text: lastRecordsText }).catch(function () {});
-    } else copyText(lastRecordsText, '공유를 지원하지 않아 복사했습니다');
-  });
+
 
   // ============ ⚙️ 설정 ============
   function renderSettings() {
@@ -962,8 +988,22 @@
       row.appendChild(sel);
       pd.appendChild(row);
     });
-    $('count-all').textContent = '심방 기록 ' + db.visits.length + '건 · 추가 일정 ' + db.events.length + '건 · 심방노트 v2.2';
+    prepareBookmarklet();
+    $('count-all').textContent = '심방 기록 ' + db.visits.length + '건 · 추가 일정 ' + db.events.length + '건 · 심방노트 v2.4';
   }
+  var bookmarkletReady = false;
+  function prepareBookmarklet() {
+    if (bookmarkletReady) return;
+    var a = $('bookmarklet'), hint = $('bookmarklet-hint');
+    fetch('fill.js', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (src) {
+      // 주석과 들여쓰기를 빼서 즐겨찾기 주소를 짧게
+      var slim = src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+      a.href = 'javascript:' + encodeURIComponent(slim);
+      hint.textContent = '이 버튼은 여기서 누르면 아무 일도 하지 않습니다. 즐겨찾기 막대에 놓은 뒤 whoisworks 작성 화면에서 눌러 주세요. 앱이 바뀌면 이 버튼도 다시 끌어다 놓아야 할 수 있습니다.';
+      bookmarkletReady = true;
+    }).catch(function () { hint.textContent = '버튼을 만들지 못했습니다. 인터넷 연결 후 다시 열어 주세요.'; });
+  }
+  $('bookmarklet').addEventListener('click', function (e) { e.preventDefault(); toast('즐겨찾기 막대로 끌어다 놓아 주세요'); });
   $('s-roles').addEventListener('change', function () {
     var t = this.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
     db.settings.roles = t.length ? t : DEFAULT_ROLES.slice(); save(); toast('저장했습니다');
