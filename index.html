@@ -97,11 +97,18 @@
   table.det td:nth-child(1) { width: 64px; }
   table.det td:nth-child(2) { width: 76px; }
   .out-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .kv { display: grid; grid-template-columns: 76px 1fr auto; gap: 6px 8px; align-items: start; margin-top: 10px; font-size: 14px; }
-  .kv .k { color: var(--muted); padding-top: 6px; }
-  .kv .v { background: #faf9f6; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; white-space: pre-wrap; min-height: 34px; }
-  .kv .c button { white-space: nowrap; }
-  .done { opacity: .5; }
+  .done { opacity: .45; }
+  .rec { display: grid; grid-template-columns: 34px 1fr; gap: 0 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .rec:first-child { border-top: 0; }
+  .rec .tick { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); background: #fff; color: #fff; font-size: 15px; cursor: pointer; margin-top: 2px; padding: 0; }
+  .rec .tick.on { background: var(--accent); border-color: var(--accent); }
+  .rec .line1 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .rec .nm { font-weight: 700; font-size: 17px; cursor: pointer; border-bottom: 1px dashed var(--line); }
+  .rec .role { font-size: 13px; color: var(--accent); }
+  .rec .line2 { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .rec .line2 .dt { cursor: pointer; border-bottom: 1px dashed var(--line); }
+  .rec .body { white-space: pre-wrap; font-size: 14.5px; background: #faf9f6; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 8px; cursor: pointer; }
+  .rec .body:active, .rec .flash { background: var(--accent-soft); }
   code { background: #f0efe9; border-radius: 4px; padding: 1px 5px; font-size: 13px; }
   details summary { cursor: pointer; font-weight: 600; }
   .fixgrid { display: grid; grid-template-columns: 40px 1fr 1fr; gap: 6px; align-items: start; margin-top: 10px; font-size: 13px; }
@@ -218,9 +225,18 @@
     </div>
 
     <div id="export-record" style="display:none">
-      <p class="hint" style="margin:0 0 10px">WATCHING › 심방 등록에서 대상자를 검색한 뒤 각 칸을 복사해 붙여넣으세요. 저장까지 마치면 '입력 완료'를 눌러 표시해 두세요.</p>
-      <div class="stats" id="record-stats"></div>
-      <div id="record-list"></div>
+      <div class="card">
+        <div class="out-head">
+          <div class="stats" id="record-stats" style="margin:0"></div>
+          <div class="row" style="gap:6px">
+            <button class="btn small ghost" type="button" id="toggle-done">완료 숨기기</button>
+            <button class="btn small ghost" type="button" id="share-records">공유</button>
+            <button class="btn small" type="button" id="copy-records">전체 복사</button>
+          </div>
+        </div>
+        <p class="hint">이번 주 심방을 한 페이지에 모았습니다. 이름·날짜·심방내용을 누르면 그 부분만 복사됩니다. WATCHING에서 저장한 뒤 왼쪽 동그라미를 눌러 완료로 표시하세요. PC에서 보려면 '공유'로 카톡 나에게 보내기를 하면 됩니다.</p>
+        <div id="record-list"></div>
+      </div>
     </div>
   </section>
 
@@ -825,48 +841,83 @@
       '후속': v.follow ? (v.followNote || '필요') : '', '장소': v.place || '', '이름': name
     });
   }
-  function renderRecords(r) {
+  var hideDone = false;
+  var lastRecordsText = '';
+  function recordItems(r) {
     var items = [];
     r.days.forEach(function (d) {
       visitsOn(d).forEach(function (v) { v.people.forEach(function (p) { items.push({ v: v, name: p }); }); });
     });
+    return items;
+  }
+  function recordBlockText(it, i) {
+    var v = it.v, name = it.name;
+    var meta = [v.date, WATCHING_KIND[v.kind] || '일반', v.place].filter(Boolean).join(' · ');
+    return '[' + (i + 1) + '] ' + name + (roleOf(name) ? ' (' + roleOf(name) + ')' : '') + '\n' + meta + '\n\n' + recordContent(v, name);
+  }
+  function flashCopy(node, text, msg) {
+    copyText(text, msg);
+    node.classList.add('flash'); setTimeout(function () { node.classList.remove('flash'); }, 400);
+  }
+  function renderRecords(r) {
+    var items = recordItems(r);
     var isDone = function (it) { return (it.v.enteredFor || []).indexOf(it.name) >= 0; };
     var doneCount = items.filter(isDone).length;
     var st = $('record-stats'); st.innerHTML = '';
     var s = el('span', { class: 'stat' }, '입력 완료 '); s.appendChild(el('b', null, doneCount + ' / ' + items.length)); st.appendChild(s);
+    $('toggle-done').textContent = hideDone ? '완료 보이기' : '완료 숨기기';
+    $('copy-records').disabled = $('share-records').disabled = !items.length;
+    lastRecordsText = items.map(recordBlockText).join('\n\n────────\n\n');
 
-    items.sort(function (a, b) {
-      return (isDone(a) - isDone(b)) || (a.v.date < b.v.date ? -1 : a.v.date > b.v.date ? 1 : 0);
-    });
     var list = $('record-list'); list.innerHTML = '';
     if (!items.length) { list.appendChild(el('div', { class: 'empty' }, '이 주에는 심방 기록이 없습니다.')); return; }
-    items.forEach(function (it) {
+    var shown = 0;
+    items.forEach(function (it, i) {
       var v = it.v, name = it.name, done = isDone(it);
-      var card = el('div', { class: 'card' + (done ? ' done' : '') });
-      var head = el('div', { class: 'out-head' });
-      var h = el('h3', null, name + ' ');
-      h.appendChild(el('small', { style: 'font-weight:400;color:var(--muted);font-size:13px' }, (roleOf(name) ? roleOf(name) + ' · ' : '') + md(v.date) + (done ? ' · 입력 완료' : '')));
-      head.appendChild(h);
-      head.appendChild(btn(done ? '입력 취소' : '입력 완료', done ? 'btn ghost small' : 'btn small', function () {
+      if (done && hideDone) return;
+      shown++;
+      var rec = el('div', { class: 'rec' + (done ? ' done' : '') });
+      var tick = btn(done ? '✓' : '', 'tick' + (done ? ' on' : ''), function () {
         v.enteredFor = v.enteredFor || [];
         if (done) v.enteredFor = v.enteredFor.filter(function (p) { return p !== name; });
         else v.enteredFor.push(name);
         save(); renderExport();
-      }));
-      card.appendChild(head);
-      var kv = el('div', { class: 'kv' });
-      [['대상자', name], ['심방일', v.date], ['심방 구분', WATCHING_KIND[v.kind] || '일반'], ['장소', v.place || ''], ['심방내용', recordContent(v, name)]]
-        .forEach(function (p) {
-          kv.appendChild(el('div', { class: 'k' }, p[0]));
-          kv.appendChild(el('div', { class: 'v' }, p[1]));
-          var c = el('div', { class: 'c' });
-          if (p[1] && p[0] !== '심방 구분') c.appendChild(btn('복사', 'btn ghost small', function () { copyText(p[1], p[0] + ' 복사했습니다'); }));
-          kv.appendChild(c);
-        });
-      card.appendChild(kv);
-      list.appendChild(card);
+      });
+      tick.setAttribute('aria-label', name + (done ? ' 입력 완료 취소' : ' 입력 완료'));
+      rec.appendChild(tick);
+
+      var main = el('div');
+      var l1 = el('div', { class: 'line1' });
+      var nm = el('span', { class: 'nm', role: 'button', tabindex: '0' }, name);
+      nm.addEventListener('click', function () { flashCopy(nm, name, '이름을 복사했습니다'); });
+      l1.appendChild(nm);
+      if (roleOf(name)) l1.appendChild(el('span', { class: 'role' }, roleOf(name)));
+      main.appendChild(l1);
+
+      var l2 = el('div', { class: 'line2' });
+      var dt = el('span', { class: 'dt', role: 'button', tabindex: '0' }, v.date);
+      dt.addEventListener('click', function () { flashCopy(dt, v.date, '심방일을 복사했습니다'); });
+      l2.appendChild(dt);
+      l2.appendChild(document.createTextNode(' · ' + (WATCHING_KIND[v.kind] || '일반') + (v.place ? ' · ' + v.place : '')));
+      main.appendChild(l2);
+
+      var content = recordContent(v, name);
+      var body = el('div', { class: 'body', role: 'button', tabindex: '0' }, content);
+      body.addEventListener('click', function () { flashCopy(body, content, '심방내용을 복사했습니다'); });
+      main.appendChild(body);
+      rec.appendChild(main);
+      list.appendChild(rec);
     });
+    if (!shown) list.appendChild(el('div', { class: 'empty' }, '모두 입력했습니다. 수고하셨습니다 🌳'));
   }
+  $('toggle-done').addEventListener('click', function () { hideDone = !hideDone; renderExport(); });
+  $('copy-records').addEventListener('click', function () { copyText(lastRecordsText, '이번 주 교적 내용을 모두 복사했습니다'); });
+  $('share-records').addEventListener('click', function () {
+    var r = weekRange(weekOffset);
+    if (navigator.share) {
+      navigator.share({ title: '심방 기록 ' + labelText(r, weekOffset), text: lastRecordsText }).catch(function () {});
+    } else copyText(lastRecordsText, '공유를 지원하지 않아 복사했습니다');
+  });
 
   // ============ ⚙️ 설정 ============
   function renderSettings() {
@@ -904,7 +955,7 @@
       row.appendChild(sel);
       pd.appendChild(row);
     });
-    $('count-all').textContent = '심방 기록 ' + db.visits.length + '건 · 추가 일정 ' + db.events.length + '건 · 심방노트 v2';
+    $('count-all').textContent = '심방 기록 ' + db.visits.length + '건 · 추가 일정 ' + db.events.length + '건 · 심방노트 v2.1';
   }
   $('s-roles').addEventListener('change', function () {
     var t = this.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
