@@ -250,6 +250,24 @@
 
   <!-- ⚙️ 설정 -->
   <section class="view" id="view-settings">
+    <div class="card" style="border-color:var(--accent)">
+      <h3 style="margin-bottom:6px">🌳 whoisworks 자동 채우기 버튼 설치 (PC에서 한 번)</h3>
+      <p class="hint" style="margin:0 0 8px"><b>방법 1. 끌어다 놓기</b></p>
+      <ol class="hint" style="margin:0 0 10px; padding-left:18px">
+        <li>즐겨찾기 막대가 안 보이면 <b>Ctrl+Shift+B</b>로 켭니다.</li>
+        <li>아래 초록 버튼을 마우스로 잡아 즐겨찾기 막대 위에 <b>끌어다 놓습니다</b>.</li>
+      </ol>
+      <a id="bookmarklet" class="btn small" href="#" draggable="true" style="text-decoration:none">🌳 심방노트 채우기</a>
+      <p class="hint" style="margin:14px 0 8px"><b>방법 2. 직접 만들기</b> (끌어다 놓기가 안 될 때)</p>
+      <ol class="hint" style="margin:0 0 10px; padding-left:18px">
+        <li>아래 '버튼 주소 복사'를 누릅니다.</li>
+        <li>즐겨찾기 막대 빈 곳에서 오른쪽 클릭 › <b>페이지 추가</b>를 고릅니다.</li>
+        <li>이름에 <b>심방노트 채우기</b>, URL 칸에 <b>Ctrl+V</b> 하고 저장합니다.</li>
+      </ol>
+      <button class="btn small ghost" type="button" id="copy-bookmarklet">버튼 주소 복사</button>
+      <p class="hint" id="bookmarklet-hint">버튼을 준비하는 중입니다…</p>
+    </div>
+
     <div class="card">
       <label class="f" for="s-roles">역할 목록 (쉼표로 구분)</label>
       <input type="text" id="s-roles">
@@ -279,17 +297,6 @@
         <summary>사람 목록 (역할)</summary>
         <div id="people-dir" style="margin-top:10px"></div>
       </details>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-bottom:6px">whoisworks 자동 채우기 버튼 설치 (PC에서 한 번)</h3>
-      <ol class="hint" style="margin:0 0 10px; padding-left:18px">
-        <li>PC Chrome에서 이 앱 주소를 열고 설정 탭으로 옵니다.</li>
-        <li>즐겨찾기 막대가 안 보이면 Ctrl+Shift+B로 켭니다.</li>
-        <li>아래 초록 버튼을 즐겨찾기 막대로 <b>끌어다 놓습니다</b>.</li>
-      </ol>
-      <a id="bookmarklet" class="btn small" href="#" draggable="true" style="text-decoration:none">🌳 심방노트 채우기</a>
-      <p class="hint" id="bookmarklet-hint">버튼을 준비하는 중입니다…</p>
     </div>
 
     <div class="card">
@@ -989,7 +996,7 @@
       pd.appendChild(row);
     });
     prepareBookmarklet();
-    $('count-all').textContent = '심방 기록 ' + db.visits.length + '건 · 추가 일정 ' + db.events.length + '건 · 심방노트 v2.4';
+    $('count-all').textContent = '심방 기록 ' + db.visits.length + '건 · 추가 일정 ' + db.events.length + '건 · 심방노트 v2.5';
   }
   var bookmarkletReady = false;
   function prepareBookmarklet() {
@@ -1003,6 +1010,11 @@
       bookmarkletReady = true;
     }).catch(function () { hint.textContent = '버튼을 만들지 못했습니다. 인터넷 연결 후 다시 열어 주세요.'; });
   }
+  $('copy-bookmarklet').addEventListener('click', function () {
+    var h = $('bookmarklet').getAttribute('href');
+    if (!h || h === '#') { toast('버튼을 아직 준비하는 중입니다. 잠시 뒤 다시 눌러 주세요'); return; }
+    copyText(h, '버튼 주소를 복사했습니다');
+  });
   $('bookmarklet').addEventListener('click', function (e) { e.preventDefault(); toast('즐겨찾기 막대로 끌어다 놓아 주세요'); });
   $('s-roles').addEventListener('change', function () {
     var t = this.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
