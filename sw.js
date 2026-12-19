@@ -1,5 +1,5 @@
 // 심방노트 오프라인 캐시. 파일을 고치면 CACHE 이름의 숫자를 올린다.
-var CACHE = 'simbang-note-v3';
+var CACHE = 'simbang-note-v4';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', function (e) {
