@@ -242,7 +242,7 @@
             <button class="btn small" type="button" id="copy-records">전체 복사</button>
           </div>
         </div>
-        <p class="hint">이번 주 심방을 한 페이지에 모았습니다. 이름·날짜·심방내용을 누르면 그 부분만 복사됩니다. WATCHING에서 저장한 뒤 왼쪽 동그라미를 눌러 완료로 표시하세요.</p>
+        <p class="hint">이번 주 심방을 한 페이지에 모았습니다. 이름·날짜·심방내용을 누르면 그 부분만 복사됩니다. WATCHING에서 저장한 뒤 왼쪽 동그라미를 눌러 완료로 표시하세요.<br>PC에서는 '채우기용 복사'를 누르고 WATCHING 심방 등록 화면에서 즐겨찾기의 '🌳 교적 채우기'를 누르면 심방일·구분·내용이 채워지고 대상자 검색 창이 열립니다.</p>
         <div id="record-list"></div>
       </div>
     </div>
@@ -251,20 +251,23 @@
   <!-- ⚙️ 설정 -->
   <section class="view" id="view-settings">
     <div class="card" style="border-color:var(--accent)">
-      <h3 style="margin-bottom:6px">🌳 whoisworks 자동 채우기 버튼 설치 (PC에서 한 번)</h3>
+      <h3 style="margin-bottom:6px">🌳 자동 채우기 버튼 설치 (PC에서 한 번)</h3>
       <p class="hint" style="margin:0 0 8px"><b>방법 1. 끌어다 놓기</b></p>
       <ol class="hint" style="margin:0 0 10px; padding-left:18px">
         <li>즐겨찾기 막대가 안 보이면 <b>Ctrl+Shift+B</b>로 켭니다.</li>
         <li>아래 초록 버튼을 마우스로 잡아 즐겨찾기 막대 위에 <b>끌어다 놓습니다</b>.</li>
       </ol>
       <a id="bookmarklet" class="btn small" href="#" draggable="true" style="text-decoration:none">🌳 심방노트 채우기</a>
+      <a id="bookmarklet-w" class="btn small" href="#" draggable="true" style="text-decoration:none">🌳 교적 채우기</a>
+      <p class="hint" style="margin:6px 0 0">'심방노트 채우기'는 whoisworks 주간사역보고서용, '교적 채우기'는 WATCHING 심방 등록용입니다. 둘 다 끌어다 놓아 주세요.</p>
       <p class="hint" style="margin:14px 0 8px"><b>방법 2. 직접 만들기</b> (끌어다 놓기가 안 될 때)</p>
       <ol class="hint" style="margin:0 0 10px; padding-left:18px">
         <li>아래 '버튼 주소 복사'를 누릅니다.</li>
         <li>즐겨찾기 막대 빈 곳에서 오른쪽 클릭 › <b>페이지 추가</b>를 고릅니다.</li>
-        <li>이름에 <b>심방노트 채우기</b>, URL 칸에 <b>Ctrl+V</b> 하고 저장합니다.</li>
+        <li>이름에 <b>심방노트 채우기</b>(또는 <b>교적 채우기</b>), URL 칸에 붙여넣고 저장합니다.</li>
       </ol>
-      <button class="btn small ghost" type="button" id="copy-bookmarklet">버튼 주소 복사</button>
+      <button class="btn small ghost" type="button" id="copy-bookmarklet">보고서 버튼 주소 복사</button>
+      <button class="btn small ghost" type="button" id="copy-bookmarklet-w">교적 버튼 주소 복사</button>
       <p class="hint" id="bookmarklet-hint">버튼을 준비하는 중입니다…</p>
     </div>
 
@@ -272,6 +275,9 @@
       <label class="f" for="s-roles">역할 목록 (쉼표로 구분)</label>
       <input type="text" id="s-roles">
       <label class="check"><input type="checkbox" id="s-visit-in-work"> 심방을 '회의 및 업무' 칸에도 "심방"으로 적기</label>
+      <label class="f" for="s-title-head">보고서 제목 앞부분 (자동 채우기용)</label>
+      <input type="text" id="s-title-head" placeholder="예: 젊은이부 홍길동 목사">
+      <p class="hint">적어 두면 제목이 "앞부분 _ 주간사역보고서 _ 제출 주일 날짜"로 채워집니다. 비우면 제목은 그대로 둡니다.</p>
     </div>
 
     <div class="card">
@@ -332,7 +338,9 @@
   var KEY = 'simbang-note/v2';
   var OLD_KEY = 'simbang-note/v1';
   var KINDS = ['일반심방', '기타심방', '전화'];          // 보고서 표의 세 칸
-  var WATCHING_KIND = { '일반심방': '일반', '기타심방': '기타', '전화': '전화' };
+  // WATCHING '심방 구분' 목록에는 '기타'가 없다. 기타심방은 구분을 사람이 직접 고른다.
+  var WATCHING_KIND = { '일반심방': '일반', '기타심방': '', '전화': '전화' };
+  function kindLabel(k) { return k in WATCHING_KIND ? (WATCHING_KIND[k] || '구분 직접 선택') : '일반'; }
   var DEFAULT_ROLES = ['새가족', '순원', '순장', '팀장', '마을장', '섬김이', '기타'];
   var COLS = ['train', 'work'];
   var COL_NAME = { train: '강의 및 훈련', work: '회의 및 업무' };
@@ -406,6 +414,7 @@
     return { start: ymd(s), end: ymd(e), s: s, e: e, days: days };
   }
   function md(s) { var d = parseYmd(s); return (d.getMonth() + 1) + '/' + d.getDate(); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function periodText(r) { // 2026. 12. 6 - 2026. 12. 12
     function f(d) { return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate(); }
     return f(r.s) + ' - ' + f(r.e);
@@ -845,7 +854,12 @@
       week[DAYS[i]] = [c['일반심방'], c['기타심방'], c['전화'], c.train, c.work].map(function (a) { return a.join('\n'); });
     });
     var detail = detailRows(r).map(function (row) { return [row.date, row.name, row.text]; });
-    return 'SIMBANG:' + JSON.stringify({ v: 1, period: periodText(r), week: week, detail: detail });
+    var title = '';
+    if (db.settings.titleHead) {
+      var sun = new Date(r.e.getFullYear(), r.e.getMonth(), r.e.getDate() + 1);
+      title = db.settings.titleHead + ' _ 주간사역보고서 _ ' + sun.getFullYear() + '.' + pad2(sun.getMonth() + 1) + '.' + pad2(sun.getDate());
+    }
+    return 'SIMBANG:' + JSON.stringify({ v: 1, title: title, period: periodText(r), week: week, detail: detail });
   }
   $('copy-fill').addEventListener('click', function () { copyText(fillPayload(), '자동 채우기용 코드를 복사했습니다'); });
 
@@ -897,7 +911,7 @@
   }
   function recordBlockText(it, i) {
     var v = it.v, name = it.name;
-    var meta = [v.date, WATCHING_KIND[v.kind] || '일반', v.place].filter(Boolean).join(' · ');
+    var meta = [v.date, kindLabel(v.kind), v.place].filter(Boolean).join(' · ');
     return '[' + (i + 1) + '] ' + name + (roleOf(name) ? ' (' + roleOf(name) + ')' : '') + '\n' + meta + '\n\n' + recordContent(v, name);
   }
   function flashCopy(node, text, msg) {
@@ -943,10 +957,16 @@
       var dt = el('span', { class: 'dt', role: 'button', tabindex: '0' }, v.date);
       dt.addEventListener('click', function () { flashCopy(dt, v.date, '심방일을 복사했습니다'); });
       l2.appendChild(dt);
-      l2.appendChild(document.createTextNode(' · ' + (WATCHING_KIND[v.kind] || '일반') + (v.place ? ' · ' + v.place : '')));
+      l2.appendChild(document.createTextNode(' · ' + kindLabel(v.kind) + (v.place ? ' · ' + v.place : '')));
       main.appendChild(l2);
 
       var content = recordContent(v, name);
+      var wfill = btn('채우기용 복사', 'btn small ghost', function () {
+        var code = 'WATCHING:' + JSON.stringify({ v: 1, name: name, date: v.date, kind: WATCHING_KIND[v.kind] || '', content: content });
+        copyText(code, name + ' 채우기 코드를 복사했습니다. WATCHING 심방 등록 화면에서 버튼을 눌러 주세요');
+      });
+      wfill.style.cssText = 'float:right;margin-left:6px';
+      l1.appendChild(wfill);
       var body = el('div', { class: 'body', role: 'button', tabindex: '0' }, content);
       body.addEventListener('click', function () { flashCopy(body, content, '심방내용을 복사했습니다'); });
       main.appendChild(body);
@@ -963,6 +983,7 @@
   function renderSettings() {
     $('s-roles').value = db.settings.roles.join(', ');
     $('s-visit-in-work').checked = !!db.settings.visitInWork;
+    $('s-title-head').value = db.settings.titleHead || '';
     $('s-record-tpl').value = db.settings.recordTpl;
     var g = $('fixgrid'); g.innerHTML = '';
     g.appendChild(el('div', { class: 'hd' }, ''));
@@ -996,17 +1017,21 @@
       pd.appendChild(row);
     });
     prepareBookmarklet();
-    $('count-all').textContent = '심방 기록 ' + db.visits.length + '건 · 추가 일정 ' + db.events.length + '건 · 심방노트 v2.5';
+    $('count-all').textContent = '심방 기록 ' + db.visits.length + '건 · 추가 일정 ' + db.events.length + '건 · 심방노트 v2.6';
   }
   var bookmarkletReady = false;
   function prepareBookmarklet() {
     if (bookmarkletReady) return;
-    var a = $('bookmarklet'), hint = $('bookmarklet-hint');
-    fetch('fill.js', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (src) {
-      // 주석과 들여쓰기를 빼서 즐겨찾기 주소를 짧게
-      var slim = src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
-      a.href = 'javascript:' + encodeURIComponent(slim);
-      hint.textContent = '이 버튼은 여기서 누르면 아무 일도 하지 않습니다. 즐겨찾기 막대에 놓은 뒤 whoisworks 작성 화면에서 눌러 주세요. 앱이 바뀌면 이 버튼도 다시 끌어다 놓아야 할 수 있습니다.';
+    var hint = $('bookmarklet-hint');
+    function load(file, a) {
+      return fetch(file, { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (src) {
+        // 주석과 들여쓰기를 빼서 즐겨찾기 주소를 짧게
+        var slim = src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+        a.href = 'javascript:' + encodeURIComponent(slim);
+      });
+    }
+    Promise.all([load('fill.js', $('bookmarklet')), load('watching.js', $('bookmarklet-w'))]).then(function () {
+      hint.textContent = '이 버튼은 여기서 누르면 아무 일도 하지 않습니다. 즐겨찾기 막대에 놓은 뒤 whoisworks·WATCHING 작성 화면에서 눌러 주세요. 앱이 바뀌면 이 버튼도 다시 끌어다 놓아야 할 수 있습니다.';
       bookmarkletReady = true;
     }).catch(function () { hint.textContent = '버튼을 만들지 못했습니다. 인터넷 연결 후 다시 열어 주세요.'; });
   }
@@ -1015,12 +1040,20 @@
     if (!h || h === '#') { toast('버튼을 아직 준비하는 중입니다. 잠시 뒤 다시 눌러 주세요'); return; }
     copyText(h, '버튼 주소를 복사했습니다');
   });
-  $('bookmarklet').addEventListener('click', function (e) { e.preventDefault(); toast('즐겨찾기 막대로 끌어다 놓아 주세요'); });
+  $('copy-bookmarklet-w').addEventListener('click', function () {
+    var h = $('bookmarklet-w').getAttribute('href');
+    if (!h || h === '#') { toast('버튼을 아직 준비하는 중입니다. 잠시 뒤 다시 눌러 주세요'); return; }
+    copyText(h, '교적 버튼 주소를 복사했습니다');
+  });
+  ['bookmarklet', 'bookmarklet-w'].forEach(function (id) {
+    $(id).addEventListener('click', function (e) { e.preventDefault(); toast('즐겨찾기 막대로 끌어다 놓아 주세요'); });
+  });
   $('s-roles').addEventListener('change', function () {
     var t = this.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
     db.settings.roles = t.length ? t : DEFAULT_ROLES.slice(); save(); toast('저장했습니다');
   });
   $('s-visit-in-work').addEventListener('change', function () { db.settings.visitInWork = this.checked; save(); toast('저장했습니다'); });
+  $('s-title-head').addEventListener('change', function () { db.settings.titleHead = this.value.trim(); save(); toast('저장했습니다'); });
   $('s-record-tpl').addEventListener('change', function () { db.settings.recordTpl = this.value; save(); toast('형식을 저장했습니다'); });
   $('reset-tpl').addEventListener('click', function () {
     db.settings.recordTpl = DEFAULT_RECORD_TPL; save(); renderSettings(); toast('기본값으로 돌렸습니다');

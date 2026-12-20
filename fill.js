@@ -109,6 +109,14 @@
     var head = findRows(function (t) { return t.length === 3 && t[0] === '날짜' && t[1] === '이름' && t[2] === '세부내역'; });
     if (!head) { res.notes.push('심방세부내역 표를 찾지 못했습니다.'); return; }
     var rows = rowsAfter(head).filter(function (tr) { return cellsOf(tr).length === 3; });
+    var free = rows.filter(function (tr) { return cellsOf(tr).every(isEmpty); }).length;
+    var last = rows[rows.length - 1];
+    while (last && free < rowsData.length) {
+      var cl = last.cloneNode(true);
+      cellsOf(cl).forEach(function (c) { var f = fieldIn(c); if (f) f.value = ''; else c.innerHTML = '<br>'; });
+      last.parentNode.insertBefore(cl, last.nextSibling);
+      last = cl; rows.push(cl); free++; res.added++;
+    }
     var queue = rowsData.slice();
     rows.forEach(function (tr) {
       if (!queue.length) return;
@@ -156,6 +164,22 @@
     }
   }
 
+  function fillTitle(title, res) {
+    if (!title) return;
+    var docs = allDocs();
+    for (var d = 0; d < docs.length; d++) {
+      var f = docs[d].querySelector('input[name=title]');
+      if (!f) continue;
+      if (norm(f.value)) { res.kept++; return; }
+      var win = docs[d].defaultView;
+      Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set.call(f, title);
+      f.dispatchEvent(new win.Event('input', { bubbles: true }));
+      f.dispatchEvent(new win.Event('change', { bubbles: true }));
+      res.title = true;
+      return;
+    }
+  }
+
   function parse(t) {
     t = String(t || '');
     var i = t.indexOf(PREFIX);
@@ -166,11 +190,13 @@
   function run(p) {
     var n = (p.detail || []).length;
     if (!confirm('심방노트 ' + (p.period || '') + '\n세부내역 ' + n + '명과 요일별 표를 채울까요?\n이미 내용이 있는 칸은 건드리지 않습니다.')) return;
-    var res = { detail: 0, week: 0, period: false, kept: 0, failed: 0, notes: [] };
+    var res = { detail: 0, week: 0, period: false, title: false, added: 0, kept: 0, failed: 0, notes: [] };
+    fillTitle(p.title, res);
     fillPeriod(p.period, res);
     if (p.week) fillWeek(p.week, res);
     if (p.detail) fillDetail(p.detail, res);
-    var msg = '채운 내용\n- 세부내역 ' + res.detail + '줄\n- 요일별 표 ' + res.week + '칸' + (res.period ? '\n- 보고주간' : '');
+    var msg = '채운 내용\n- 세부내역 ' + res.detail + '줄\n- 요일별 표 ' + res.week + '칸' + (res.period ? '\n- 보고주간' : '') + (res.title ? '\n- 제목' : '');
+    if (res.added) msg += '\n- 세부내역 줄 ' + res.added + '개 추가';
     if (res.kept) msg += '\n\n이미 내용이 있어 그대로 둔 칸: ' + res.kept;
     if (res.failed) msg += '\n입력하지 못한 칸: ' + res.failed + ' (직접 입력해 주세요)';
     if (res.notes.length) msg += '\n\n' + res.notes.join('\n');
